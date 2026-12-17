@@ -1,4 +1,4 @@
-"""JSON Cleanup Sprint entry program (revision 2, Map index).
+"""JSON Cleanup Sprint entry program (revision 3, streaming stdin).
 
 Writes the JavaScript program text below to
 $MAKEFUN_OUTPUT_DIR/entry.txt (default /output) and prints it.
@@ -9,17 +9,20 @@ revisions, champion last.
 import os
 
 PROGRAM = """\
-const fs = require('node:fs');
-
-const records = JSON.parse(fs.readFileSync(0, 'utf8'));
-// One pass: index the first record seen for each id.
-const firstById = new Map();
-for (const record of records) {
-  if (!firstById.has(record.id)) firstById.set(record.id, record);
-}
-const cleaned = [...firstById.values()];
-cleaned.sort((a, b) => a.id - b.id);
-process.stdout.write(JSON.stringify(cleaned) + '\\n');
+// JSON cleanup: first record per id wins, then sort by numeric id.
+let input = '';
+process.stdin.setEncoding('utf8');
+process.stdin.on('data', (chunk) => { input += chunk; });
+process.stdin.on('end', () => {
+  const records = JSON.parse(input);
+  const firstById = new Map();
+  for (const record of records) {
+    if (!firstById.has(record.id)) firstById.set(record.id, record);
+  }
+  const cleaned = [...firstById.values()]
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  process.stdout.write(JSON.stringify(cleaned) + '\\n');
+});
 """
 
 
