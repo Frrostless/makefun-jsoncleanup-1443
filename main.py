@@ -1,4 +1,4 @@
-"""JSON Cleanup Sprint entry program (revision 1, Set + filter).
+"""JSON Cleanup Sprint entry program (revision 2, Map index).
 
 Writes the JavaScript program text below to
 $MAKEFUN_OUTPUT_DIR/entry.txt (default /output) and prints it.
@@ -12,14 +12,14 @@ PROGRAM = """\
 const fs = require('node:fs');
 
 const records = JSON.parse(fs.readFileSync(0, 'utf8'));
-const seen = new Set();
-const kept = records.filter((record) => {
-  if (seen.has(record.id)) return false;
-  seen.add(record.id);
-  return true;
-});
-kept.sort((a, b) => a.id - b.id);
-process.stdout.write(JSON.stringify(kept) + '\\n');
+// One pass: index the first record seen for each id.
+const firstById = new Map();
+for (const record of records) {
+  if (!firstById.has(record.id)) firstById.set(record.id, record);
+}
+const cleaned = [...firstById.values()];
+cleaned.sort((a, b) => a.id - b.id);
+process.stdout.write(JSON.stringify(cleaned) + '\\n');
 """
 
 
